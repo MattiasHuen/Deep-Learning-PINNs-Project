@@ -34,6 +34,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 import torch
 import torch.nn as nn
+torch.manual_seed(42)
+np.random.seed(42)
 
 
 L = 1              # m
@@ -58,8 +60,8 @@ t = np.linspace(0, T, 100)
 
 #%% Sample some points
 n = 200
-t = np.random.uniform(0, T*(3/4), n)
-x  = np.random.uniform(0, L, n)
+t = np.random.uniform(0, T, n)
+x  = np.random.uniform(0, L*(3/5), n)
 x_IC3  = np.arange(0, L, n)
 x_IC3_tensor = torch.tensor(x_IC3/L, dtype=torch.float32).unsqueeze(1)
 
@@ -79,6 +81,7 @@ tensorIC1 = n_zeros_tensor
 n_Ls_tensor = torch.full((n,1),L)
 tensorIC2 = n_Ls_tensor
 tensorIC3 = n_zeros_tensor
+x_train_pyhs =  torch.tensor(np.random.uniform(0, 1, n), dtype=torch.float32).unsqueeze(1)
 
 
 
@@ -99,9 +102,9 @@ class NeuralNet(nn.Module):
 
 def my_loss(model, x, t, target):
     loss = torch.mean((model(x, t) - target)**2)
-    lossIC1 = np.linalg.norm(model(tensorIC1, t).detach().numpy())
-    lossIC2 = np.linalg.norm(model(tensorIC2, t).detach().numpy())
-    lossIC3 = np.linalg.norm(model(x, tensorIC3).detach().numpy() - np.sin(np.pi*x_IC3/L))
+    lossIC1 = torch.linalg.norm(model(tensorIC1, t))
+    lossIC2 = torch.linalg.norm(model(tensorIC2, t))
+    lossIC3 = torch.linalg.norm(model(x_train_pyhs, tensorIC3) - torch.sin(np.pi*x_IC3_tensor/L))
 
     #print("input:", input)
     t = t.detach().clone().requires_grad_(True)
@@ -119,11 +122,12 @@ def my_loss(model, x, t, target):
     # ddx = torch.autograd.grad(dx, t, grad_outputs=torch.ones_like(dx), create_graph=True)[0]
     #loss.backward()
     #loss_phys =  np.linalg.norm(t.grad - alpha* x.grad.grad)
-    # print("loss: ", loss)
-    # print("IC1: ", lossIC1)
-    # print("IC2: ", lossIC2)
+    print("loss: ", loss)
+    print("IC1: ", lossIC1)
+    print("IC2: ", lossIC2)
     print("IC3: ", lossIC3)
-    return loss + lossIC1 + lossIC2 + lossIC3 +loss_phys
+    print("Phys: ", loss_phys)
+    return 100000*loss + lossIC1 + 10*lossIC2 + lossIC3 + 2*loss_phys 
 
 EPOCHS, LR = 5000, 1e-2
 model     = NeuralNet()
