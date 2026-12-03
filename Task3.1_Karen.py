@@ -80,7 +80,7 @@ def my_loss(model, x, t):
 
     return 1*lossIC1 + 1*lossIC2 + 1*lossIC3 + 1*loss_phys , lossIC1, lossIC2, lossIC3, loss_phys
 
-EPOCHS, LR = 100, 1e-2
+EPOCHS, LR = 5000, 1e-2
 model     = NeuralNet()
 optimizer = torch.optim.Adam(model.parameters(), lr=LR)
 
@@ -97,11 +97,11 @@ for epoch in range(EPOCHS):
 
     with torch.no_grad():
         nn_output = model(x_col_tensor, t_col_tensor).numpy().squeeze()
-
+print(lossIC1_list[-1]+ lossIC2_list[-1] + lossIC3_list[-1] + lossPhys_list[-1])
 
 ### lost 10^-4 
 
-EPOCHS2, LR2 = 100, 1e-2
+EPOCHS2, LR2 = 2000, 1e-2
 optimizer = LBFGS(model.parameters(), lr=0.8, max_iter=20,
                   history_size=100, line_search_fn='strong_wolfe',
                   tolerance_grad=1e-11, tolerance_change=1e-13)
@@ -125,6 +125,7 @@ for epoch in range(EPOCHS2):
 
     with torch.no_grad():
         nn_output = model(x_col_tensor, t_col_tensor).numpy().squeeze()
+print(lossIC1_list[-1]+ lossIC2_list[-1] + lossIC3_list[-1] + lossPhys_list[-1])
 
 ## loss 10 ^-6
 
@@ -143,7 +144,8 @@ plt.xlabel("epochs")
 plt.ylabel("MSE")
 plt.title("lost funktions")
 plt.legend()
-plt.ylim(0,0.05)
+#plt.ylim(0,0.05)
+plt.yscale('log')
 plt.show()
 
 
@@ -152,13 +154,6 @@ model_t = np.linspace(0, T, n*n)
 model_x = np.linspace(0, L, n*n)
 positions = [0, L*0.3, L*0.5, L*0.75, L*0.9]
 
-
-fig, ax = plt.subplots(figsize=(8, 5))
-ax.plot(model_x, nn_output, label="Neural network")
-ax.set_xlabel("t [s]")
-ax.set_ylabel("x(t) [m]")
-ax.legend()
-plt.tight_layout()
 
 
 fig, ax = plt.subplots(figsize=(8, 5))
@@ -172,8 +167,8 @@ for tt, c in zip(positions, ["C0", "C1", "C2", "C3", "C4"]):
             label=f"NN, x = {tt:.2f} m")
     ax.plot(model_t/3600, exact, "--", color=c, alpha=1.0, linewidth=2)
 #ax.scatter(t/3600, temp, s=8, color="black", alpha=0.3, label="Training data")
-ax.set_xlabel("Time [h]")
-ax.set_ylabel("Temperature [K]")
+ax.set_xlabel("Time (h)")
+ax.set_ylabel("Temperature")
 ax.set_title("NN (solid) vs exact solution (dashed)")
 ax.legend()
 plt.tight_layout()
